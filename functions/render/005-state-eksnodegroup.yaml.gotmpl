@@ -1,0 +1,23 @@
+# code: language=yaml
+#
+# Set $state.eksNodeGroup computed state for rendering.
+#
+
+{{- $eff := $state.spec.effective }}
+
+{{- $eksNodeGroup := dict
+  "name" $eff.name
+  "cluster" $eff.cluster
+  "region" $eff.region
+  "accountId" $eff.accountId
+  "subnetIds" $eff.subnetIds
+  "providerConfig" $eff.providerConfigRef
+  "managementPolicies" $eff.managementPolicies
+  "labels" $eff.labels
+  "tags" $eff.tags
+  "nodeRole" $eff.nodeRole
+  "nodeGroup" $eff.nodeGroup
+  "launchTemplate" $eff.launchTemplate
+}}
+
+{{- $state = set $state "eksNodeGroup" $eksNodeGroup }}

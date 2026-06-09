@@ -1,0 +1,37 @@
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: EKSNodeGroup
+metadata:
+  name: standard-workers
+  namespace: platform
+spec:
+  managementPolicies: ["*"]
+  providerConfigRef:
+    name: pat-local
+    kind: ProviderConfig
+  labels:
+    environment: dev
+  tags:
+    Environment: dev
+  cluster:
+    name: pat-local
+    type: autoEksCluster
+  region: us-east-1
+  accountId: "123456789012"
+  subnetIds:
+    - subnet-0123456789abcdef0
+    - subnet-abcdef01234567890
+  nodeRole:
+    create: true
+  nodeGroup:
+    name: standard-workers
+    capacityType: ON_DEMAND
+    instanceTypes:
+      - m7i.large
+    scaling:
+      minSize: 1
+      desiredSize: 1
+      maxSize: 3
+    labels:
+      hops.ops.com.ai/runtime: standard
+    updateConfig:
+      maxUnavailable: 1

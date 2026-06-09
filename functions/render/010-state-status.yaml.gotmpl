@@ -1,0 +1,37 @@
+# code: language=yaml
+#
+# Compute $state.status from desired and observed state.
+#
+
+{{- $ng := $state.eksNodeGroup }}
+
+{{- $runtimePool := dict
+  "bootstrapMode" ($ng.launchTemplate.kata.bootstrapMode | default "")
+  "runtimeClasses" ($ng.launchTemplate.kata.runtimeClasses | default list)
+  "smokeTestRequired" ($ng.launchTemplate.kata.smokeTestRequired | default false)
+  "selector" ($ng.nodeGroup.labels | default dict)
+  "taints" ($ng.nodeGroup.taints | default list)
+}}
+
+{{- $state = set $state "status" (dict
+  "ready" false
+  "nodeGroup" (dict
+    "name" $ng.nodeGroup.name
+    "arn" "Pending"
+    "status" "Pending"
+    "capacityType" $ng.nodeGroup.capacityType
+    "ready" false
+  )
+  "nodeRole" (dict
+    "name" $ng.nodeRole.name
+    "arn" ($ng.nodeRole.arn | default "Pending")
+    "ready" false
+  )
+  "launchTemplate" (dict
+    "name" $ng.launchTemplate.name
+    "id" "Pending"
+    "latestVersion" 0
+    "ready" false
+  )
+  "runtimePool" $runtimePool
+) }}

@@ -1,0 +1,417 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: eksnodegroups.aws.hops.ops.com.ai
+spec:
+  scope: Namespaced
+  group: aws.hops.ops.com.ai
+  names:
+    categories:
+      - crossplane
+    kind: EKSNodeGroup
+    plural: eksnodegroups
+  versions:
+    - name: v1alpha1
+      referenceable: true
+      served: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: EKSNodeGroup attaches one EKS managed node group to an existing cluster.
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              description: Desired state for one EKS managed node group.
+              required:
+                - cluster
+                - region
+                - accountId
+                - subnetIds
+                - nodeGroup
+              properties:
+                managementPolicies:
+                  type: array
+                  description: Management operations permitted on composed resources.
+                  items:
+                    type: string
+                    enum:
+                      - "*"
+                      - Create
+                      - Observe
+                      - Update
+                      - Delete
+                      - LateInitialize
+                  default:
+                    - "*"
+
+                labels:
+                  type: object
+                  description: Custom labels applied to all Kubernetes resources. Merged with default labels.
+                  additionalProperties:
+                    type: string
+                  x-kubernetes-preserve-unknown-fields: true
+
+                tags:
+                  type: object
+                  description: Custom tags applied to all AWS resources. Merged with default tags.
+                  additionalProperties:
+                    type: string
+                  x-kubernetes-preserve-unknown-fields: true
+
+                providerConfigRef:
+                  type: object
+                  description: Reference to the AWS ProviderConfig. Defaults to cluster.name or default.
+                  properties:
+                    name:
+                      type: string
+                      description: Name of the ProviderConfig.
+                    kind:
+                      type: string
+                      description: Kind of the ProviderConfig.
+                      default: ProviderConfig
+
+                cluster:
+                  type: object
+                  description: Existing EKS cluster that receives this managed node group.
+                  required:
+                    - name
+                  properties:
+                    name:
+                      type: string
+                      description: Name of the EKS cluster.
+                    type:
+                      type: string
+                      description: Source cluster API type for operator context.
+                      enum:
+                        - autoEksCluster
+                        - eksCluster
+                        - external
+                      default: external
+
+                region:
+                  type: string
+                  description: AWS region for the EKS node group and supporting resources.
+
+                accountId:
+                  type: string
+                  description: AWS account ID as a string.
+                  pattern: "^[0-9]{12}$"
+
+                subnetIds:
+                  type: array
+                  description: Subnet IDs where managed node group nodes may launch.
+                  minItems: 1
+                  items:
+                    type: string
+
+                nodeRole:
+                  type: object
+                  description: IAM role settings for the managed node group.
+                  properties:
+                    create:
+                      type: boolean
+                      description: Create a dedicated node role when true. Use arn or externalName for import/reuse.
+                      default: true
+                    arn:
+                      type: string
+                      description: Existing node role ARN to use instead of creating a role.
+                    externalName:
+                      type: string
+                      description: Existing IAM role name to import when observing/adopting a role.
+                    name:
+                      type: string
+                      description: Optional name for the created node role.
+                    permissionsBoundary:
+                      type: string
+                      description: Optional permissions boundary ARN for a created node role.
+                    extraPolicyArns:
+                      type: array
+                      description: Additional managed policy ARNs to attach to a created node role.
+                      items:
+                        type: string
+                    ssm:
+                      type: object
+                      description: Optional SSM policy attachment settings for created node roles.
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+
+                nodeGroup:
+                  type: object
+                  description: EKS managed node group settings.
+                  required:
+                    - name
+                    - scaling
+                  properties:
+                    name:
+                      type: string
+                      description: EKS node group name.
+                    externalName:
+                      type: string
+                      description: Existing provider external name for import.
+                    capacityType:
+                      type: string
+                      description: EKS managed node group capacity type.
+                      enum:
+                        - ON_DEMAND
+                        - SPOT
+                      default: ON_DEMAND
+                    instanceTypes:
+                      type: array
+                      description: Instance types for the managed node group.
+                      items:
+                        type: string
+                    scaling:
+                      type: object
+                      description: Managed node group scaling config. desiredSize is Crossplane-owned in v1.
+                      required:
+                        - minSize
+                        - desiredSize
+                        - maxSize
+                      properties:
+                        minSize:
+                          type: integer
+                          minimum: 0
+                        desiredSize:
+                          type: integer
+                          minimum: 0
+                        maxSize:
+                          type: integer
+                          minimum: 1
+                    labels:
+                      type: object
+                      description: Kubernetes node labels applied by EKS to nodes in the group.
+                      additionalProperties:
+                        type: string
+                      x-kubernetes-preserve-unknown-fields: true
+                    taints:
+                      type: array
+                      description: Kubernetes taints applied by EKS to nodes in the group.
+                      items:
+                        type: object
+                        required:
+                          - key
+                          - effect
+                        properties:
+                          key:
+                            type: string
+                          value:
+                            type: string
+                          effect:
+                            type: string
+                            enum:
+                              - NO_SCHEDULE
+                              - NO_EXECUTE
+                              - PREFER_NO_SCHEDULE
+                    updateConfig:
+                      type: object
+                      description: EKS managed node group update behavior.
+                      properties:
+                        maxUnavailable:
+                          type: integer
+                          minimum: 1
+                        maxUnavailablePercentage:
+                          type: integer
+                          minimum: 1
+                          maximum: 100
+                    amiType:
+                      type: string
+                      description: EKS AMI type. Do not use with a custom AMI launch template.
+                    releaseVersion:
+                      type: string
+                      description: EKS AMI release version. Do not use with a custom AMI launch template.
+                    version:
+                      type: string
+                      description: Kubernetes version for the node group. Do not use with a custom AMI launch template.
+                    diskSize:
+                      type: integer
+                      description: Root disk size in GiB. Do not use when launchTemplate.enabled is true.
+                      minimum: 1
+                    remoteAccess:
+                      type: object
+                      description: EKS remote access settings. Do not use when launchTemplate.enabled is true.
+                      x-kubernetes-preserve-unknown-fields: true
+
+                launchTemplate:
+                  type: object
+                  description: Optional EC2 launch template settings for the managed node group.
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: false
+                    externalName:
+                      type: string
+                      description: Existing launch template ID or name for import.
+                    name:
+                      type: string
+                      description: Optional launch template name.
+                    version:
+                      type: string
+                      description: Launch template version used by the node group.
+                      default: "$Latest"
+                    imageId:
+                      type: string
+                      description: Optional custom AMI ID. If set, user data must fully bootstrap the node.
+                    instanceType:
+                      type: string
+                      description: Optional launch template instance type. Mutually exclusive with nodeGroup.instanceTypes.
+                    keyName:
+                      type: string
+                      description: Optional EC2 key pair name.
+                    vpcSecurityGroupIds:
+                      type: array
+                      description: Optional security groups for launched nodes.
+                      items:
+                        type: string
+                    userData:
+                      type: object
+                      description: Bootstrap user data options.
+                      properties:
+                        mode:
+                          type: string
+                          enum:
+                            - al2023-mime
+                            - bottlerocket-toml
+                            - raw-base64
+                          default: al2023-mime
+                        installKata:
+                          type: boolean
+                          default: false
+                        rawBase64:
+                          type: string
+                          description: Base64-encoded raw user data when mode is raw-base64.
+                    kata:
+                      type: object
+                      description: Intended Kata bootstrap/runtime metadata for downstream AgentStack handoff.
+                      properties:
+                        bootstrapMode:
+                          type: string
+                          enum:
+                            - customAmi
+                            - al2023UserData
+                            - installerDaemonSet
+                        runtimeClasses:
+                          type: array
+                          items:
+                            type: string
+                        smokeTestRequired:
+                          type: boolean
+                          default: false
+                    cpuOptions:
+                      type: object
+                      description: EC2 launch template CPU options.
+                      properties:
+                        nestedVirtualization:
+                          type: string
+                          enum:
+                            - enabled
+                            - disabled
+                    metadataOptions:
+                      type: object
+                      description: EC2 instance metadata service options.
+                      properties:
+                        httpEndpoint:
+                          type: string
+                          enum:
+                            - enabled
+                            - disabled
+                        httpTokens:
+                          type: string
+                          enum:
+                            - optional
+                            - required
+                        httpPutResponseHopLimit:
+                          type: integer
+                          minimum: 1
+                    blockDeviceMappings:
+                      type: array
+                      description: EC2 launch template block device mappings.
+                      items:
+                        type: object
+                        properties:
+                          deviceName:
+                            type: string
+                          ebs:
+                            type: object
+                            properties:
+                              volumeSize:
+                                type: integer
+                                minimum: 1
+                              volumeType:
+                                type: string
+                              encrypted:
+                                type: boolean
+                              kmsKeyId:
+                                type: string
+                              deleteOnTermination:
+                                type: boolean
+
+            status:
+              type: object
+              description: Observed EKSNodeGroup state and runtime-pool handoff fields.
+              properties:
+                ready:
+                  type: boolean
+                nodeGroup:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    arn:
+                      type: string
+                    status:
+                      type: string
+                    capacityType:
+                      type: string
+                    ready:
+                      type: boolean
+                nodeRole:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    arn:
+                      type: string
+                    ready:
+                      type: boolean
+                launchTemplate:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    id:
+                      type: string
+                    latestVersion:
+                      type: integer
+                    ready:
+                      type: boolean
+                runtimePool:
+                  type: object
+                  properties:
+                    bootstrapMode:
+                      type: string
+                    runtimeClasses:
+                      type: array
+                      items:
+                        type: string
+                    smokeTestRequired:
+                      type: boolean
+                    selector:
+                      type: object
+                      additionalProperties:
+                        type: string
+                      x-kubernetes-preserve-unknown-fields: true
+                    taints:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          key:
+                            type: string
+                          value:
+                            type: string
+                          effect:
+                            type: string

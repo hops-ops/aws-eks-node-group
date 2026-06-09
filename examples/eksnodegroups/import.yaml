@@ -1,0 +1,51 @@
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: EKSNodeGroup
+metadata:
+  name: imported-agent-kata
+  namespace: platform
+spec:
+  managementPolicies:
+    - Observe
+    - LateInitialize
+  providerConfigRef:
+    name: pat-local
+    kind: ProviderConfig
+  cluster:
+    name: pat-local
+    type: external
+  region: us-east-1
+  accountId: "123456789012"
+  subnetIds:
+    - subnet-0123456789abcdef0
+    - subnet-abcdef01234567890
+  nodeRole:
+    create: false
+    arn: arn:aws:iam::123456789012:role/pat-local-agent-kata-node
+    externalName: pat-local-agent-kata-node
+  nodeGroup:
+    name: agent-kata
+    externalName: pat-local:agent-kata
+    capacityType: ON_DEMAND
+    instanceTypes:
+      - c8i.2xlarge
+    scaling:
+      minSize: 1
+      desiredSize: 1
+      maxSize: 3
+    labels:
+      hops.ops.com.ai/runtime: agent-kata
+      hops.ops.com.ai/kvm: "true"
+      hops.ops.com.ai/runtime-class: kata-qemu
+    taints:
+      - key: hops.ops.com.ai/agent-runtime
+        value: kata
+        effect: NO_SCHEDULE
+  launchTemplate:
+    enabled: true
+    externalName: lt-0123456789abcdef0
+    version: "1"
+    kata:
+      bootstrapMode: customAmi
+      runtimeClasses:
+        - kata-qemu
+      smokeTestRequired: true

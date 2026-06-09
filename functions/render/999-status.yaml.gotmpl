@@ -1,0 +1,34 @@
+# code: language=yaml
+#
+# Output $state.status to the XR.
+#
+
+{{- $xr := getCompositeResource . }}
+{{- $s := $state.status }}
+
+---
+apiVersion: {{ $xr.apiVersion }}
+kind: {{ $xr.kind }}
+status:
+  ready: {{ $s.ready }}
+  nodeGroup:
+    name: {{ $s.nodeGroup.name | quote }}
+    arn: {{ $s.nodeGroup.arn | quote }}
+    status: {{ $s.nodeGroup.status | quote }}
+    capacityType: {{ $s.nodeGroup.capacityType | quote }}
+    ready: {{ $s.nodeGroup.ready }}
+  nodeRole:
+    name: {{ $s.nodeRole.name | quote }}
+    arn: {{ $s.nodeRole.arn | quote }}
+    ready: {{ $s.nodeRole.ready }}
+  launchTemplate:
+    name: {{ $s.launchTemplate.name | quote }}
+    id: {{ $s.launchTemplate.id | quote }}
+    latestVersion: {{ $s.launchTemplate.latestVersion }}
+    ready: {{ $s.launchTemplate.ready }}
+  runtimePool:
+    bootstrapMode: {{ $s.runtimePool.bootstrapMode | quote }}
+    runtimeClasses: {{ $s.runtimePool.runtimeClasses | toJson }}
+    smokeTestRequired: {{ $s.runtimePool.smokeTestRequired }}
+    selector: {{ $s.runtimePool.selector | toJson }}
+    taints: {{ $s.runtimePool.taints | toJson }}

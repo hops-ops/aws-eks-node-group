@@ -1,0 +1,112 @@
+# code: language=yaml
+#
+# Initialize $state namespace with spec.raw and spec.effective.
+#
+
+{{- $xr := getCompositeResource . }}
+{{- $metadata := $xr.metadata | default dict }}
+{{- $spec := $xr.spec | default dict }}
+{{- $name := $metadata.name | default "" }}
+
+# Core inputs
+{{- $cluster := $spec.cluster | default dict }}
+{{- $clusterName := $cluster.name | default "" }}
+{{- $region := $spec.region | default "" }}
+{{- $accountId := $spec.accountId | default "" }}
+{{- $subnetIds := $spec.subnetIds | default list }}
+{{- $managementPolicies := $spec.managementPolicies | default (list "*") }}
+
+# Provider configuration
+{{- $specProviderConfigRef := $spec.providerConfigRef | default dict }}
+{{- $providerConfigName := $specProviderConfigRef.name | default $clusterName | default "default" }}
+{{- $providerConfigKind := $specProviderConfigRef.kind | default "ProviderConfig" }}
+{{- $providerConfigRef := dict
+  "name" $providerConfigName
+  "kind" $providerConfigKind
+}}
+
+# Default labels/tags: managed=true + <kind>=<name>
+{{- $defaults := dict
+  "hops.ops.com.ai/managed" "true"
+  (printf "hops.ops.com.ai/%s" (lower $xr.kind)) $name
+}}
+{{- $labels := merge (dict) $defaults ($spec.labels | default dict) }}
+{{- $tags := merge (dict) $defaults ($spec.tags | default dict) }}
+
+# Node role
+{{- $nodeRoleSpec := $spec.nodeRole | default dict }}
+{{- $nodeRoleCreate := true }}
+{{- if hasKey $nodeRoleSpec "create" }}
+  {{- $nodeRoleCreate = $nodeRoleSpec.create }}
+{{- end }}
+{{- $nodeRoleName := $nodeRoleSpec.name | default (printf "%s-node" $name) }}
+
+# Node group
+{{- $nodeGroupSpec := $spec.nodeGroup | default dict }}
+{{- $nodeGroupName := $nodeGroupSpec.name | default $name }}
+{{- $nodeGroupLabels := $nodeGroupSpec.labels | default dict }}
+{{- $nodeGroupTaints := $nodeGroupSpec.taints | default list }}
+
+# Launch template
+{{- $launchTemplateSpec := $spec.launchTemplate | default dict }}
+{{- $launchTemplateName := $launchTemplateSpec.name | default $nodeGroupName }}
+{{- $launchTemplateVersion := $launchTemplateSpec.version | default "$Latest" }}
+{{- $kataSpec := $launchTemplateSpec.kata | default dict }}
+{{- $runtimeClasses := $kataSpec.runtimeClasses | default list }}
+
+{{- $state := dict
+  "spec" (dict
+    "raw" $spec
+    "effective" (dict
+      "name" $name
+      "cluster" (dict
+        "name" $clusterName
+        "type" ($cluster.type | default "external")
+      )
+      "region" $region
+      "accountId" $accountId
+      "subnetIds" $subnetIds
+      "managementPolicies" $managementPolicies
+      "providerConfigRef" $providerConfigRef
+      "labels" $labels
+      "tags" $tags
+      "nodeRole" (dict
+        "create" $nodeRoleCreate
+        "name" $nodeRoleName
+        "arn" ($nodeRoleSpec.arn | default "")
+        "externalName" ($nodeRoleSpec.externalName | default "")
+        "permissionsBoundary" ($nodeRoleSpec.permissionsBoundary | default "")
+        "extraPolicyArns" ($nodeRoleSpec.extraPolicyArns | default list)
+        "ssm" ($nodeRoleSpec.ssm | default dict)
+      )
+      "nodeGroup" (dict
+        "name" $nodeGroupName
+        "externalName" ($nodeGroupSpec.externalName | default "")
+        "capacityType" ($nodeGroupSpec.capacityType | default "ON_DEMAND")
+        "instanceTypes" ($nodeGroupSpec.instanceTypes | default list)
+        "scaling" ($nodeGroupSpec.scaling | default dict)
+        "labels" $nodeGroupLabels
+        "taints" $nodeGroupTaints
+        "updateConfig" ($nodeGroupSpec.updateConfig | default dict)
+      )
+      "launchTemplate" (dict
+        "enabled" ($launchTemplateSpec.enabled | default false)
+        "name" $launchTemplateName
+        "externalName" ($launchTemplateSpec.externalName | default "")
+        "version" $launchTemplateVersion
+        "imageId" ($launchTemplateSpec.imageId | default "")
+        "userData" ($launchTemplateSpec.userData | default dict)
+        "kata" (dict
+          "bootstrapMode" ($kataSpec.bootstrapMode | default "")
+          "runtimeClasses" $runtimeClasses
+          "smokeTestRequired" ($kataSpec.smokeTestRequired | default false)
+        )
+        "cpuOptions" ($launchTemplateSpec.cpuOptions | default dict)
+        "metadataOptions" ($launchTemplateSpec.metadataOptions | default dict)
+        "blockDeviceMappings" ($launchTemplateSpec.blockDeviceMappings | default list)
+      )
+    )
+  )
+  "observed" (dict)
+  "eksNodeGroup" (dict)
+}}
