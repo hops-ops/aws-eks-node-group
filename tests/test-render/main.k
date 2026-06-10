@@ -23,6 +23,26 @@ _node_role_observed = {
     }
 }
 
+_standard_node_role_observed = {
+    apiVersion = "iam.aws.m.upbound.io/v1beta1"
+    kind = "Role"
+    metadata = {
+        name = "standard-workers-node"
+        annotations = {
+            "crossplane.io/composition-resource-name" = "node-role"
+            "gotemplating.fn.crossplane.io/composition-resource-name" = "node-role"
+            "crossplane.io/external-name" = "standard-workers-node"
+        }
+    }
+    status = {
+        conditions = _ready
+        atProvider = {
+            arn = "arn:aws:iam::123456789012:role/standard-workers-node"
+            id = "standard-workers-node"
+        }
+    }
+}
+
 _launch_template_observed = {
     apiVersion = "ec2.aws.m.upbound.io/v1beta1"
     kind = "LaunchTemplate"
@@ -211,6 +231,40 @@ _items = [
                         Environment = "dev"
                         "hops.ops.com.ai/managed" = "true"
                         "hops.ops.com.ai/eksnodegroup" = "standard-workers"
+                    }
+                }
+            ]
+        }
+    }
+    metav1alpha1.CompositionTest {
+        metadata.name = "renders-node-group-with-launch-template-disabled-fields"
+        spec = {
+            compositionPath = "apis/eksnodegroups/composition.yaml"
+            xrdPath = "apis/eksnodegroups/definition.yaml"
+            timeoutSeconds = 120
+            validate = True
+            xrPath = "examples/eksnodegroups/no-launch-template.yaml"
+            observedResources = [_standard_node_role_observed]
+            assertResources = [
+                {
+                    apiVersion = "eks.aws.m.upbound.io/v1beta1"
+                    kind = "NodeGroup"
+                    metadata.name = "standard-workers"
+                    spec.forProvider = {
+                        clusterName = "pat-local"
+                        capacityType = "ON_DEMAND"
+                        instanceTypes = ["m7i.large"]
+                        scalingConfig = {
+                            minSize = 1
+                            desiredSize = 1
+                            maxSize = 3
+                        }
+                        labels = {
+                            "hops.ops.com.ai/runtime" = "standard"
+                        }
+                        updateConfig = {
+                            maxUnavailable = 1
+                        }
                     }
                 }
             ]
@@ -411,6 +465,40 @@ _items = [
                             smokeTestRequired = True
                         }
                     }
+                }
+            ]
+        }
+    }
+    metav1alpha1.CompositionTest {
+        metadata.name = "renders-imported-role-and-launch-template"
+        spec = {
+            compositionPath = "apis/eksnodegroups/composition.yaml"
+            xrdPath = "apis/eksnodegroups/definition.yaml"
+            timeoutSeconds = 120
+            validate = True
+            xrPath = "examples/eksnodegroups/import.yaml"
+            assertResources = [
+                {
+                    apiVersion = "iam.aws.m.upbound.io/v1beta1"
+                    kind = "Role"
+                    metadata = {
+                        name = "imported-agent-kata-node"
+                        annotations = {
+                            "crossplane.io/external-name" = "pat-local-agent-kata-node"
+                        }
+                    }
+                    spec.managementPolicies = ["Observe", "LateInitialize"]
+                }
+                {
+                    apiVersion = "ec2.aws.m.upbound.io/v1beta1"
+                    kind = "LaunchTemplate"
+                    metadata = {
+                        name = "agent-kata"
+                        annotations = {
+                            "crossplane.io/external-name" = "lt-0123456789abcdef0"
+                        }
+                    }
+                    spec.managementPolicies = ["Observe", "LateInitialize"]
                 }
             ]
         }

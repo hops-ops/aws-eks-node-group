@@ -88,10 +88,13 @@ validate\:%: generate-configuration
 		--include-full-xr --quiet | \
 		crossplane beta validate $(XRD_DIR) --error-on-missing-schemas -
 
-test: test-render test-invalid
+test: test-render test-provider-models test-invalid
 
 test-render:
 	up test run $(RENDER_TESTS)
+
+test-provider-models:
+	bash tests/provider-models/check.sh
 
 test-invalid:
 	@for example in $(INVALID_EXAMPLES); do \
