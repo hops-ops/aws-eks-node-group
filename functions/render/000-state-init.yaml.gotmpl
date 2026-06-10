@@ -46,7 +46,7 @@
   {{- $nodeRolePolicyAttachments = append $nodeRolePolicyAttachments (dict
     "name" (printf "%s-worker" $nodeRoleName)
     "resourceName" "node-role-policy-worker"
-    "policyArn" "arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy"
+    "policyArn" "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
   ) }}
   {{- $nodeRolePolicyAttachments = append $nodeRolePolicyAttachments (dict
     "name" (printf "%s-ecr-pull" $nodeRoleName)

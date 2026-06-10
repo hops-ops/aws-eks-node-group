@@ -100,9 +100,9 @@ _worker_attachment_observed = {
     status = {
         conditions = _ready
         atProvider = {
-            id = "agent-kata-node/arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy"
+            id = "agent-kata-node/arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
             role = "agent-kata-node"
-            policyArn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy"
+            policyArn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
         }
     }
 }
@@ -356,7 +356,7 @@ _items = [
                     metadata.name = "agent-kata-node-worker"
                     spec.forProvider = {
                         role = "agent-kata-node"
-                        policyArn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy"
+                        policyArn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
                     }
                 }
             ]
