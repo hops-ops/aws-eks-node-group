@@ -1,0 +1,85 @@
+# code: language=yaml
+#
+# EKS managed NodeGroup. Rendering is gated on node role and launch template existence.
+#
+
+{{- $nodeGroup := $state.eksNodeGroup.nodeGroup }}
+{{- $role := $state.eksNodeGroup.nodeRole }}
+{{- $lt := $state.eksNodeGroup.launchTemplate }}
+{{- if $nodeGroup.render }}
+---
+apiVersion: eks.aws.m.upbound.io/v1beta1
+kind: NodeGroup
+metadata:
+  name: {{ $nodeGroup.name }}
+  annotations:
+    {{ setResourceNameAnnotation "node-group" }}
+    {{- if $nodeGroup.externalName }}
+    crossplane.io/external-name: {{ $nodeGroup.externalName }}
+    {{- end }}
+  labels: {{ $state.eksNodeGroup.labels | toJson }}
+spec:
+  providerConfigRef:
+    name: {{ $state.eksNodeGroup.providerConfig.name }}
+    kind: {{ $state.eksNodeGroup.providerConfig.kind }}
+  managementPolicies: {{ $state.eksNodeGroup.managementPolicies | toJson }}
+  forProvider:
+    region: {{ $state.eksNodeGroup.region }}
+    clusterName: {{ $state.eksNodeGroup.cluster.name }}
+    subnetIds: {{ $state.eksNodeGroup.subnetIds | toJson }}
+    capacityType: {{ $nodeGroup.capacityType }}
+    {{- if $role.arn }}
+    nodeRoleArn: {{ $role.arn }}
+    {{- else }}
+    nodeRoleArnSelector:
+      matchControllerRef: true
+      matchLabels: {{ $role.selectorLabels | toJson }}
+    {{- end }}
+    scalingConfig:
+      minSize: {{ $nodeGroup.scaling.minSize }}
+      desiredSize: {{ $nodeGroup.scaling.desiredSize }}
+      maxSize: {{ $nodeGroup.scaling.maxSize }}
+    {{- if $nodeGroup.instanceTypes }}
+    instanceTypes: {{ $nodeGroup.instanceTypes | toJson }}
+    {{- end }}
+    {{- if $nodeGroup.labels }}
+    labels: {{ $nodeGroup.labels | toJson }}
+    {{- end }}
+    {{- if $nodeGroup.taints }}
+    taint:
+      {{- range $taint := $nodeGroup.taints }}
+      - key: {{ $taint.key }}
+        {{- if $taint.value }}
+        value: {{ $taint.value }}
+        {{- end }}
+        effect: {{ $taint.effect }}
+      {{- end }}
+    {{- end }}
+    {{- if $nodeGroup.updateConfig }}
+    updateConfig:
+      {{- toYaml $nodeGroup.updateConfig | nindent 6 }}
+    {{- end }}
+    {{- if $lt.enabled }}
+    launchTemplate:
+      id: {{ $lt.observedId }}
+      version: {{ $lt.version | quote }}
+    {{- else }}
+    {{- if $nodeGroup.amiType }}
+    amiType: {{ $nodeGroup.amiType }}
+    {{- end }}
+    {{- if $nodeGroup.releaseVersion }}
+    releaseVersion: {{ $nodeGroup.releaseVersion }}
+    {{- end }}
+    {{- if $nodeGroup.version }}
+    version: {{ $nodeGroup.version }}
+    {{- end }}
+    {{- if gt (int $nodeGroup.diskSize) 0 }}
+    diskSize: {{ $nodeGroup.diskSize }}
+    {{- end }}
+    {{- if $nodeGroup.remoteAccess }}
+    remoteAccess:
+      {{- toYaml $nodeGroup.remoteAccess | nindent 6 }}
+    {{- end }}
+    {{- end }}
+    tags: {{ merge (dict "Name" $nodeGroup.name) $state.eksNodeGroup.tags | toJson }}
+{{- end }}

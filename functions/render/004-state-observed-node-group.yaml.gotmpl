@@ -1,0 +1,30 @@
+# code: language=yaml
+#
+# Extract observed EKS NodeGroup state.
+#
+
+{{- $raw := $.observed.resources | default dict }}
+{{- $entry := get $raw "node-group" | default dict }}
+{{- $resource := $entry.resource | default dict }}
+{{- $metadata := $resource.metadata | default dict }}
+{{- $annotations := $metadata.annotations | default dict }}
+{{- $status := $resource.status | default dict }}
+{{- $atProvider := $status.atProvider | default dict }}
+
+{{- $ready := false }}
+{{- range ($status.conditions | default list) }}
+  {{- if and (eq .type "Ready") (eq .status "True") }}
+    {{- $ready = true }}
+  {{- end }}
+{{- end }}
+
+{{- $externalName := get $annotations "crossplane.io/external-name" | default "" }}
+
+{{- $state = set $state "observed" (merge $state.observed (dict "nodeGroup" (dict
+  "ready" $ready
+  "arn" ($atProvider.arn | default "")
+  "id" ($atProvider.id | default "")
+  "name" ($externalName | default ($atProvider.id | default ""))
+  "status" ($atProvider.status | default "")
+  "capacityType" ($atProvider.capacityType | default "")
+))) }}

@@ -1,0 +1,19 @@
+apiVersion: iam.aws.m.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: agent-kata-node
+  annotations:
+    crossplane.io/composition-resource-name: node-role
+    gotemplating.fn.crossplane.io/composition-resource-name: node-role
+    crossplane.io/external-name: agent-kata-node
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: Available
+    - type: Synced
+      status: "True"
+  atProvider:
+    arn: arn:aws:iam::123456789012:role/agent-kata-node
+    id: agent-kata-node
+    uniqueId: AROAAGENTKATA

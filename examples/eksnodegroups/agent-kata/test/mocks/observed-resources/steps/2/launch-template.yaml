@@ -1,0 +1,20 @@
+apiVersion: ec2.aws.m.upbound.io/v1beta1
+kind: LaunchTemplate
+metadata:
+  name: agent-kata
+  annotations:
+    crossplane.io/composition-resource-name: launch-template
+    gotemplating.fn.crossplane.io/composition-resource-name: launch-template
+    crossplane.io/external-name: lt-0123456789abcdef0
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: Available
+    - type: Synced
+      status: "True"
+  atProvider:
+    arn: arn:aws:ec2:us-east-1:123456789012:launch-template/lt-0123456789abcdef0
+    id: lt-0123456789abcdef0
+    name: agent-kata
+    latestVersion: 3

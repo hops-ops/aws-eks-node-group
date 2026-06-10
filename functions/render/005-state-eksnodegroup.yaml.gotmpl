@@ -5,6 +5,27 @@
 
 {{- $eff := $state.spec.effective }}
 
+{{- if and $eff.launchTemplate.enabled (ne $eff.launchTemplate.instanceType "") (gt (len $eff.nodeGroup.instanceTypes) 0) }}
+  {{- fail "launchTemplate.instanceType conflicts with nodeGroup.instanceTypes; set instance types in only one place" }}
+{{- end }}
+{{- if and $eff.launchTemplate.enabled (gt (int $eff.nodeGroup.diskSize) 0) }}
+  {{- fail "nodeGroup.diskSize conflicts with launchTemplate.enabled; set disk size through launchTemplate.blockDeviceMappings" }}
+{{- end }}
+{{- if and $eff.launchTemplate.enabled (gt (len $eff.nodeGroup.remoteAccess) 0) }}
+  {{- fail "nodeGroup.remoteAccess conflicts with launchTemplate.enabled; set remote access through launch template fields" }}
+{{- end }}
+{{- if and $eff.launchTemplate.enabled (ne $eff.launchTemplate.imageId "") (or (ne $eff.nodeGroup.amiType "") (ne $eff.nodeGroup.releaseVersion "") (ne $eff.nodeGroup.version "")) }}
+  {{- fail "launchTemplate.imageId conflicts with nodeGroup amiType, releaseVersion, and version" }}
+{{- end }}
+
+{{- $observedRoleArn := $state.observed.nodeRole.arn | default "" }}
+{{- $roleExists := or (ne $eff.nodeRole.arn "") (ne $observedRoleArn "") }}
+{{- $launchTemplateExists := true }}
+{{- if $eff.launchTemplate.enabled }}
+  {{- $launchTemplateExists = ne ($state.observed.launchTemplate.id | default "") "" }}
+{{- end }}
+{{- $nodeGroupRender := and $roleExists $launchTemplateExists }}
+
 {{- $eksNodeGroup := dict
   "name" $eff.name
   "cluster" $eff.cluster
@@ -15,9 +36,21 @@
   "managementPolicies" $eff.managementPolicies
   "labels" $eff.labels
   "tags" $eff.tags
-  "nodeRole" $eff.nodeRole
-  "nodeGroup" $eff.nodeGroup
-  "launchTemplate" $eff.launchTemplate
+  "nodeRole" (merge (dict) $eff.nodeRole (dict
+    "render" (or $eff.nodeRole.create (ne $eff.nodeRole.externalName ""))
+    "exists" $roleExists
+    "observedArn" $observedRoleArn
+    "selectorLabels" (dict "hops.ops.com.ai/eksnodegroup-node-role" $eff.nodeRole.name)
+    "attachPolicies" (and $eff.nodeRole.create $roleExists)
+  ))
+  "nodeGroup" (merge (dict) $eff.nodeGroup (dict
+    "render" $nodeGroupRender
+  ))
+  "launchTemplate" (merge (dict) $eff.launchTemplate (dict
+    "render" $eff.launchTemplate.enabled
+    "exists" $launchTemplateExists
+    "observedId" ($state.observed.launchTemplate.id | default "")
+  ))
 }}
 
 {{- $state = set $state "eksNodeGroup" $eksNodeGroup }}

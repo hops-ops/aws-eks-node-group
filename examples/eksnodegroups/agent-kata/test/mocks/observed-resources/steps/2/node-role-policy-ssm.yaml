@@ -1,0 +1,18 @@
+apiVersion: iam.aws.m.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: agent-kata-node-ssm
+  annotations:
+    crossplane.io/composition-resource-name: node-role-policy-ssm
+    gotemplating.fn.crossplane.io/composition-resource-name: node-role-policy-ssm
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: Available
+    - type: Synced
+      status: "True"
+  atProvider:
+    id: agent-kata-node/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+    role: agent-kata-node
+    policyArn: arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore

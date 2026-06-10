@@ -1,0 +1,19 @@
+apiVersion: iam.aws.m.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: standard-workers-node
+  annotations:
+    crossplane.io/composition-resource-name: node-role
+    gotemplating.fn.crossplane.io/composition-resource-name: node-role
+    crossplane.io/external-name: standard-workers-node
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: Available
+    - type: Synced
+      status: "True"
+  atProvider:
+    arn: arn:aws:iam::123456789012:role/standard-workers-node
+    id: standard-workers-node
+    uniqueId: AROASTANDARDWORKERS

@@ -30,6 +30,15 @@ spec:
                 - accountId
                 - subnetIds
                 - nodeGroup
+              x-kubernetes-validations:
+                - rule: "!(has(self.launchTemplate) && has(self.launchTemplate.enabled) && self.launchTemplate.enabled && has(self.launchTemplate.instanceType) && has(self.nodeGroup.instanceTypes) && size(self.nodeGroup.instanceTypes) > 0)"
+                  message: "launchTemplate.instanceType conflicts with nodeGroup.instanceTypes; set instance types in only one place"
+                - rule: "!(has(self.launchTemplate) && has(self.launchTemplate.enabled) && self.launchTemplate.enabled && has(self.nodeGroup.diskSize))"
+                  message: "nodeGroup.diskSize conflicts with launchTemplate.enabled; set disk size through launchTemplate.blockDeviceMappings"
+                - rule: "!(has(self.launchTemplate) && has(self.launchTemplate.enabled) && self.launchTemplate.enabled && has(self.nodeGroup.remoteAccess))"
+                  message: "nodeGroup.remoteAccess conflicts with launchTemplate.enabled; set remote access through launch template fields"
+                - rule: "!(has(self.launchTemplate) && has(self.launchTemplate.enabled) && self.launchTemplate.enabled && has(self.launchTemplate.imageId) && self.launchTemplate.imageId != '' && ((has(self.nodeGroup.amiType) && self.nodeGroup.amiType != '') || (has(self.nodeGroup.releaseVersion) && self.nodeGroup.releaseVersion != '') || (has(self.nodeGroup.version) && self.nodeGroup.version != '')))"
+                  message: "launchTemplate.imageId conflicts with nodeGroup amiType, releaseVersion, and version"
               properties:
                 managementPolicies:
                   type: array
@@ -380,6 +389,8 @@ spec:
                 launchTemplate:
                   type: object
                   properties:
+                    enabled:
+                      type: boolean
                     name:
                       type: string
                     id:

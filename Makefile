@@ -25,72 +25,54 @@ generate-configuration:
 # Format: example_path::observed_resources_path (observed_resources_path is optional)
 EXAMPLES := \
 	examples/eksnodegroups/no-launch-template.yaml:: \
+	examples/eksnodegroups/no-launch-template.yaml::examples/eksnodegroups/no-launch-template/test/mocks/observed-resources/steps/1 \
 	examples/eksnodegroups/agent-kata.yaml:: \
-	examples/eksnodegroups/import.yaml::
+	examples/eksnodegroups/agent-kata.yaml::examples/eksnodegroups/agent-kata/test/mocks/observed-resources/steps/1 \
+	examples/eksnodegroups/agent-kata.yaml::examples/eksnodegroups/agent-kata/test/mocks/observed-resources/steps/2 \
+	examples/eksnodegroups/import.yaml:: \
+	examples/eksnodegroups/import.yaml::examples/eksnodegroups/import/test/mocks/observed-resources/steps/1
 
-# Render all examples (parallel execution, output shown per-job when complete)
+INVALID_EXAMPLES := \
+	examples/eksnodegroups/invalid/launch-template-instance-type-conflict.yaml \
+	examples/eksnodegroups/invalid/launch-template-disk-size-conflict.yaml \
+	examples/eksnodegroups/invalid/launch-template-remote-access-conflict.yaml \
+	examples/eksnodegroups/invalid/custom-ami-version-conflict.yaml
+
+# Render all examples.
 render\:all:
-	@tmpdir=$$(mktemp -d); \
-	pids=""; \
+	@set -euo pipefail; \
 	for entry in $(EXAMPLES); do \
 		example=$${entry%%::*}; \
 		observed=$${entry#*::}; \
-		outfile="$$tmpdir/$$(echo $$entry | tr '/:' '__')"; \
-		( \
-			if [ -n "$$observed" ]; then \
-				echo "=== Rendering $$example with observed-resources $$observed ==="; \
-				up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example --observed-resources=$$observed; \
-			else \
-				echo "=== Rendering $$example ==="; \
-				up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example; \
-			fi; \
-			echo "" \
-		) > "$$outfile" 2>&1 & \
-		pids="$$pids $$!:$$outfile"; \
-	done; \
-	failed=0; \
-	for pair in $$pids; do \
-		pid=$${pair%%:*}; \
-		outfile=$${pair#*:}; \
-		if ! wait $$pid; then failed=1; fi; \
-		cat "$$outfile"; \
-	done; \
-	rm -rf "$$tmpdir"; \
-	exit $$failed
+		if [ -n "$$observed" ]; then \
+			echo "=== Rendering $$example with observed-resources $$observed ==="; \
+			up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example --observed-resources=$$observed; \
+		else \
+			echo "=== Rendering $$example ==="; \
+			up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example; \
+		fi; \
+		echo ""; \
+	done
 
-# Validate all examples (parallel execution, output shown per-job when complete)
+# Validate all examples.
 validate\:all: generate-configuration
-	@tmpdir=$$(mktemp -d); \
-	pids=""; \
+	@set -euo pipefail; \
 	for entry in $(EXAMPLES); do \
 		example=$${entry%%::*}; \
 		observed=$${entry#*::}; \
-		outfile="$$tmpdir/$$(echo $$entry | tr '/:' '__')"; \
-		( \
-			if [ -n "$$observed" ]; then \
-				echo "=== Validating $$example with observed-resources $$observed ==="; \
-				up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example \
-					--observed-resources=$$observed --include-full-xr --quiet | \
-					crossplane beta validate $(XRD_DIR) --error-on-missing-schemas -; \
-			else \
-				echo "=== Validating $$example ==="; \
-				up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example \
-					--include-full-xr --quiet | \
-					crossplane beta validate $(XRD_DIR) --error-on-missing-schemas -; \
-			fi; \
-			echo "" \
-		) > "$$outfile" 2>&1 & \
-		pids="$$pids $$!:$$outfile"; \
-	done; \
-	failed=0; \
-	for pair in $$pids; do \
-		pid=$${pair%%:*}; \
-		outfile=$${pair#*:}; \
-		if ! wait $$pid; then failed=1; fi; \
-		cat "$$outfile"; \
-	done; \
-	rm -rf "$$tmpdir"; \
-	exit $$failed
+		if [ -n "$$observed" ]; then \
+			echo "=== Validating $$example with observed-resources $$observed ==="; \
+			up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example \
+				--observed-resources=$$observed --include-full-xr --quiet | \
+				crossplane beta validate $(XRD_DIR) --error-on-missing-schemas -; \
+		else \
+			echo "=== Validating $$example ==="; \
+			up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example \
+				--include-full-xr --quiet | \
+				crossplane beta validate $(XRD_DIR) --error-on-missing-schemas -; \
+		fi; \
+		echo ""; \
+	done
 
 .PHONY: render validate generate-configuration
 render: ; @$(MAKE) 'render:all'
@@ -106,8 +88,23 @@ validate\:%: generate-configuration
 		--include-full-xr --quiet | \
 		crossplane beta validate $(XRD_DIR) --error-on-missing-schemas -
 
-test:
+test: test-render test-invalid
+
+test-render:
 	up test run $(RENDER_TESTS)
+
+test-invalid:
+	@for example in $(INVALID_EXAMPLES); do \
+		echo "=== Expecting render failure for $$example ==="; \
+		if up composition render --xrd=$(DEFINITION) $(COMPOSITION) $$example > /tmp/eks-node-group-invalid.out 2>&1; then \
+			cat /tmp/eks-node-group-invalid.out; \
+			echo "Expected $$example to fail render"; \
+			exit 1; \
+		else \
+			cat /tmp/eks-node-group-invalid.out; \
+		fi; \
+		echo ""; \
+	done
 
 e2e:
 	up test run $(E2E_TESTS) --e2e

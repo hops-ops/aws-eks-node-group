@@ -1,0 +1,35 @@
+# code: language=yaml
+#
+# Extract observed IAM RolePolicyAttachment state.
+#
+
+{{- $raw := $.observed.resources | default dict }}
+{{- $attachments := dict }}
+{{- $allReady := true }}
+
+{{- range $attachment := ($state.spec.effective.nodeRole.policyAttachments | default list) }}
+  {{- $entry := get $raw $attachment.resourceName | default dict }}
+  {{- $resource := $entry.resource | default dict }}
+  {{- $status := $resource.status | default dict }}
+  {{- $atProvider := $status.atProvider | default dict }}
+  {{- $ready := false }}
+  {{- range ($status.conditions | default list) }}
+    {{- if and (eq .type "Ready") (eq .status "True") }}
+      {{- $ready = true }}
+    {{- end }}
+  {{- end }}
+  {{- if not $ready }}
+    {{- $allReady = false }}
+  {{- end }}
+  {{- $attachments = set $attachments $attachment.resourceName (dict
+    "ready" $ready
+    "id" ($atProvider.id | default "")
+    "policyArn" ($atProvider.policyArn | default $attachment.policyArn)
+    "role" ($atProvider.role | default "")
+  ) }}
+{{- end }}
+
+{{- $state = set $state "observed" (merge $state.observed (dict "nodeRolePolicyAttachments" (dict
+  "allReady" $allReady
+  "items" $attachments
+))) }}

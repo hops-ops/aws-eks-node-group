@@ -1,0 +1,113 @@
+# code: language=yaml
+#
+# IAM Role and policy attachments for the managed node group.
+#
+
+{{- $role := $state.eksNodeGroup.nodeRole }}
+{{- if $role.render }}
+---
+apiVersion: iam.aws.m.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: {{ $role.name }}
+  annotations:
+    {{ setResourceNameAnnotation "node-role" }}
+    {{- if $role.externalName }}
+    crossplane.io/external-name: {{ $role.externalName }}
+    {{- end }}
+  labels: {{ merge (dict) $state.eksNodeGroup.labels $role.selectorLabels | toJson }}
+spec:
+  providerConfigRef:
+    name: {{ $state.eksNodeGroup.providerConfig.name }}
+    kind: {{ $state.eksNodeGroup.providerConfig.kind }}
+  managementPolicies: {{ $state.eksNodeGroup.managementPolicies | toJson }}
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version":"2012-10-17",
+        "Statement":[
+          {
+            "Effect":"Allow",
+            "Principal":{
+              "Service":"ec2.amazonaws.com"
+            },
+            "Action":"sts:AssumeRole"
+          }
+        ]
+      }
+    {{- if $role.permissionsBoundary }}
+    permissionsBoundary: {{ $role.permissionsBoundary }}
+    {{- end }}
+    tags: {{ merge (dict "Name" $role.name) $state.eksNodeGroup.tags | toJson }}
+{{- end }}
+
+{{- if $role.attachPolicies }}
+{{- range $attachment := $role.policyAttachments }}
+---
+apiVersion: iam.aws.m.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: {{ $attachment.name }}
+  annotations:
+    {{ setResourceNameAnnotation $attachment.resourceName }}
+    crossplane.io/external-name: {{ printf "%s/%s" $role.name $attachment.policyArn }}
+  labels: {{ merge (dict) $state.eksNodeGroup.labels $role.selectorLabels | toJson }}
+spec:
+  providerConfigRef:
+    name: {{ $state.eksNodeGroup.providerConfig.name }}
+    kind: {{ $state.eksNodeGroup.providerConfig.kind }}
+  managementPolicies: {{ $state.eksNodeGroup.managementPolicies | toJson }}
+  forProvider:
+    role: {{ $role.name }}
+    policyArn: {{ $attachment.policyArn }}
+{{- end }}
+{{- end }}
+
+{{- if and $role.render ($state.observed.nodeRole.ready | default false) ($state.observed.nodeGroup.ready | default false) }}
+---
+apiVersion: protection.crossplane.io/v1beta1
+kind: Usage
+metadata:
+  name: {{ $state.eksNodeGroup.name }}-delete-node-group-before-node-role
+  annotations:
+    {{ setResourceNameAnnotation "usage-node-group-node-role" }}
+spec:
+  replayDeletion: true
+  of:
+    apiVersion: iam.aws.m.upbound.io/v1beta1
+    kind: Role
+    resourceRef:
+      name: {{ $role.name }}
+  by:
+    apiVersion: eks.aws.m.upbound.io/v1beta1
+    kind: NodeGroup
+    resourceRef:
+      name: {{ $state.eksNodeGroup.nodeGroup.name }}
+{{- end }}
+
+{{- if and $role.render ($state.observed.nodeRole.ready | default false) }}
+{{- range $attachment := $role.policyAttachments }}
+{{- $obs := get ($state.observed.nodeRolePolicyAttachments.items | default dict) $attachment.resourceName | default dict }}
+{{- if ($obs.ready | default false) }}
+---
+apiVersion: protection.crossplane.io/v1beta1
+kind: Usage
+metadata:
+  name: {{ $state.eksNodeGroup.name }}-delete-{{ $attachment.name }}-before-node-role
+  annotations:
+    {{ setResourceNameAnnotation (printf "usage-%s-node-role" $attachment.resourceName) }}
+spec:
+  replayDeletion: true
+  of:
+    apiVersion: iam.aws.m.upbound.io/v1beta1
+    kind: Role
+    resourceRef:
+      name: {{ $role.name }}
+  by:
+    apiVersion: iam.aws.m.upbound.io/v1beta1
+    kind: RolePolicyAttachment
+    resourceRef:
+      name: {{ $attachment.name }}
+{{- end }}
+{{- end }}
+{{- end }}

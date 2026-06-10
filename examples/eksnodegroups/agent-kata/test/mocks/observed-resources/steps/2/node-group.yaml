@@ -1,0 +1,20 @@
+apiVersion: eks.aws.m.upbound.io/v1beta1
+kind: NodeGroup
+metadata:
+  name: agent-kata
+  annotations:
+    crossplane.io/composition-resource-name: node-group
+    gotemplating.fn.crossplane.io/composition-resource-name: node-group
+    crossplane.io/external-name: pat-local:agent-kata
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: Available
+    - type: Synced
+      status: "True"
+  atProvider:
+    arn: arn:aws:eks:us-east-1:123456789012:nodegroup/pat-local/agent-kata/12345678-1234-1234-1234-123456789012
+    id: pat-local:agent-kata
+    status: ACTIVE
+    capacityType: ON_DEMAND

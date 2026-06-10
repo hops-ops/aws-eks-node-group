@@ -4,6 +4,31 @@
 #
 
 {{- $ng := $state.eksNodeGroup }}
+{{- $obs := $state.observed }}
+
+{{- $roleReady := false }}
+{{- if ne $ng.nodeRole.arn "" }}
+  {{- $roleReady = true }}
+{{- else }}
+  {{- $roleReady = ($obs.nodeRole.ready | default false) }}
+{{- end }}
+
+{{- $attachmentsReady := true }}
+{{- if gt (len $ng.nodeRole.policyAttachments) 0 }}
+  {{- $attachmentsReady = ($obs.nodeRolePolicyAttachments.allReady | default false) }}
+{{- end }}
+
+{{- $launchTemplateReady := true }}
+{{- if $ng.launchTemplate.enabled }}
+  {{- $launchTemplateReady = ($obs.launchTemplate.ready | default false) }}
+{{- end }}
+
+{{- $nodeGroupReady := ($obs.nodeGroup.ready | default false) }}
+{{- $usagesReady := true }}
+{{- if hasKey $obs "usages" }}
+  {{- $usagesReady = $obs.usages.allReady }}
+{{- end }}
+{{- $ready := and $roleReady $attachmentsReady $launchTemplateReady $nodeGroupReady $usagesReady }}
 
 {{- $runtimePool := dict
   "bootstrapMode" ($ng.launchTemplate.kata.bootstrapMode | default "")
@@ -14,24 +39,25 @@
 }}
 
 {{- $state = set $state "status" (dict
-  "ready" false
+  "ready" $ready
   "nodeGroup" (dict
     "name" $ng.nodeGroup.name
-    "arn" "Pending"
-    "status" "Pending"
-    "capacityType" $ng.nodeGroup.capacityType
-    "ready" false
+    "arn" ($obs.nodeGroup.arn | default "")
+    "status" ($obs.nodeGroup.status | default "Pending")
+    "capacityType" ($obs.nodeGroup.capacityType | default $ng.nodeGroup.capacityType)
+    "ready" $nodeGroupReady
   )
   "nodeRole" (dict
-    "name" $ng.nodeRole.name
-    "arn" ($ng.nodeRole.arn | default "Pending")
-    "ready" false
+    "name" ($obs.nodeRole.name | default $ng.nodeRole.name)
+    "arn" ($ng.nodeRole.arn | default ($obs.nodeRole.arn | default ""))
+    "ready" $roleReady
   )
   "launchTemplate" (dict
-    "name" $ng.launchTemplate.name
-    "id" "Pending"
-    "latestVersion" 0
-    "ready" false
+    "enabled" $ng.launchTemplate.enabled
+    "name" ($obs.launchTemplate.name | default $ng.launchTemplate.name)
+    "id" ($obs.launchTemplate.id | default "")
+    "latestVersion" ($obs.launchTemplate.latestVersion | default 0)
+    "ready" $launchTemplateReady
   )
   "runtimePool" $runtimePool
 ) }}

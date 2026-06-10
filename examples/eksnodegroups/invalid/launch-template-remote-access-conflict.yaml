@@ -1,0 +1,23 @@
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: EKSNodeGroup
+metadata:
+  name: invalid-remote-access-conflict
+  namespace: platform
+spec:
+  cluster:
+    name: pat-local
+  region: us-east-1
+  accountId: "123456789012"
+  subnetIds:
+    - subnet-0123456789abcdef0
+  nodeGroup:
+    name: invalid-remote-access-conflict
+    remoteAccess:
+      ec2SshKey: break-glass-key
+    scaling:
+      minSize: 1
+      desiredSize: 1
+      maxSize: 1
+  launchTemplate:
+    enabled: true
+    keyName: break-glass-key

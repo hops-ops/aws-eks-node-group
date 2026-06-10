@@ -1,0 +1,22 @@
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: EKSNodeGroup
+metadata:
+  name: invalid-custom-ami-version-conflict
+  namespace: platform
+spec:
+  cluster:
+    name: pat-local
+  region: us-east-1
+  accountId: "123456789012"
+  subnetIds:
+    - subnet-0123456789abcdef0
+  nodeGroup:
+    name: invalid-custom-ami-version-conflict
+    version: "1.34"
+    scaling:
+      minSize: 1
+      desiredSize: 1
+      maxSize: 1
+  launchTemplate:
+    enabled: true
+    imageId: ami-0123456789abcdef0

@@ -1,0 +1,50 @@
+# code: language=yaml
+#
+# Extract observed Usage readiness for deletion-protection resources.
+#
+
+{{- $raw := $.observed.resources | default dict }}
+{{- $ng := $state.eksNodeGroup }}
+{{- $obs := $state.observed }}
+{{- $required := list }}
+
+{{- if and $ng.nodeRole.render ($obs.nodeRole.ready | default false) ($obs.nodeGroup.ready | default false) }}
+  {{- $required = append $required "usage-node-group-node-role" }}
+{{- end }}
+
+{{- if and $ng.launchTemplate.render ($obs.launchTemplate.ready | default false) ($obs.nodeGroup.ready | default false) }}
+  {{- $required = append $required "usage-node-group-launch-template" }}
+{{- end }}
+
+{{- if and $ng.nodeRole.render ($obs.nodeRole.ready | default false) }}
+  {{- range $attachment := $ng.nodeRole.policyAttachments }}
+    {{- $attachmentObs := get ($obs.nodeRolePolicyAttachments.items | default dict) $attachment.resourceName | default dict }}
+    {{- if ($attachmentObs.ready | default false) }}
+      {{- $required = append $required (printf "usage-%s-node-role" $attachment.resourceName) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+{{- $items := dict }}
+{{- $allReady := true }}
+{{- range $resourceName := $required }}
+  {{- $entry := get $raw $resourceName | default dict }}
+  {{- $resource := $entry.resource | default dict }}
+  {{- $status := $resource.status | default dict }}
+  {{- $ready := false }}
+  {{- range ($status.conditions | default list) }}
+    {{- if and (eq .type "Ready") (eq .status "True") }}
+      {{- $ready = true }}
+    {{- end }}
+  {{- end }}
+  {{- if not $ready }}
+    {{- $allReady = false }}
+  {{- end }}
+  {{- $items = set $items $resourceName (dict "ready" $ready) }}
+{{- end }}
+
+{{- $state = set $state "observed" (merge $state.observed (dict "usages" (dict
+  "allReady" $allReady
+  "items" $items
+  "required" $required
+))) }}

@@ -1,0 +1,18 @@
+apiVersion: iam.aws.m.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: agent-kata-node-worker
+  annotations:
+    crossplane.io/composition-resource-name: node-role-policy-worker
+    gotemplating.fn.crossplane.io/composition-resource-name: node-role-policy-worker
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: Available
+    - type: Synced
+      status: "True"
+  atProvider:
+    id: agent-kata-node/arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy
+    role: agent-kata-node
+    policyArn: arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy

@@ -40,6 +40,34 @@
   {{- $nodeRoleCreate = $nodeRoleSpec.create }}
 {{- end }}
 {{- $nodeRoleName := $nodeRoleSpec.name | default (printf "%s-node" $name) }}
+{{- $nodeRoleExtraPolicyArns := $nodeRoleSpec.extraPolicyArns | default list }}
+{{- $nodeRolePolicyAttachments := list }}
+{{- if $nodeRoleCreate }}
+  {{- $nodeRolePolicyAttachments = append $nodeRolePolicyAttachments (dict
+    "name" (printf "%s-worker" $nodeRoleName)
+    "resourceName" "node-role-policy-worker"
+    "policyArn" "arn:aws:iam::aws:policy/AmazonEKSWorkerNodeMinimalPolicy"
+  ) }}
+  {{- $nodeRolePolicyAttachments = append $nodeRolePolicyAttachments (dict
+    "name" (printf "%s-ecr-pull" $nodeRoleName)
+    "resourceName" "node-role-policy-ecr-pull"
+    "policyArn" "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly"
+  ) }}
+  {{- if (($nodeRoleSpec.ssm | default dict).enabled | default false) }}
+    {{- $nodeRolePolicyAttachments = append $nodeRolePolicyAttachments (dict
+      "name" (printf "%s-ssm" $nodeRoleName)
+      "resourceName" "node-role-policy-ssm"
+      "policyArn" "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+    ) }}
+  {{- end }}
+  {{- range $idx, $arn := $nodeRoleExtraPolicyArns }}
+    {{- $nodeRolePolicyAttachments = append $nodeRolePolicyAttachments (dict
+      "name" (printf "%s-extra-%s" $nodeRoleName ((sha256sum $arn) | trunc 8))
+      "resourceName" (printf "node-role-policy-extra-%s" ((sha256sum $arn) | trunc 8))
+      "policyArn" $arn
+    ) }}
+  {{- end }}
+{{- end }}
 
 # Node group
 {{- $nodeGroupSpec := $spec.nodeGroup | default dict }}
@@ -49,10 +77,16 @@
 
 # Launch template
 {{- $launchTemplateSpec := $spec.launchTemplate | default dict }}
+{{- $launchTemplateEnabled := $launchTemplateSpec.enabled | default false }}
 {{- $launchTemplateName := $launchTemplateSpec.name | default $nodeGroupName }}
 {{- $launchTemplateVersion := $launchTemplateSpec.version | default "$Latest" }}
 {{- $kataSpec := $launchTemplateSpec.kata | default dict }}
 {{- $runtimeClasses := $kataSpec.runtimeClasses | default list }}
+{{- $userDataSpec := $launchTemplateSpec.userData | default dict }}
+{{- $kataUserDataBase64 := "" }}
+{{- if ($userDataSpec.installKata | default false) }}
+  {{- $kataUserDataBase64 = (printf "MIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=\"//\"\n\n--//\nContent-Type: text/x-shellscript; charset=\"us-ascii\"\n\n#!/bin/bash\nset -euxo pipefail\nmkdir -p /etc/hops\ncat >/etc/hops/agent-kata-bootstrap <<'EOF'\nbootstrapMode=%s\ninstallKata=true\nEOF\n--//--\n" ($kataSpec.bootstrapMode | default "al2023UserData")) | b64enc }}
+{{- end }}
 
 {{- $state := dict
   "spec" (dict
@@ -76,7 +110,8 @@
         "arn" ($nodeRoleSpec.arn | default "")
         "externalName" ($nodeRoleSpec.externalName | default "")
         "permissionsBoundary" ($nodeRoleSpec.permissionsBoundary | default "")
-        "extraPolicyArns" ($nodeRoleSpec.extraPolicyArns | default list)
+        "extraPolicyArns" $nodeRoleExtraPolicyArns
+        "policyAttachments" $nodeRolePolicyAttachments
         "ssm" ($nodeRoleSpec.ssm | default dict)
       )
       "nodeGroup" (dict
@@ -88,14 +123,27 @@
         "labels" $nodeGroupLabels
         "taints" $nodeGroupTaints
         "updateConfig" ($nodeGroupSpec.updateConfig | default dict)
+        "amiType" ($nodeGroupSpec.amiType | default "")
+        "releaseVersion" ($nodeGroupSpec.releaseVersion | default "")
+        "version" ($nodeGroupSpec.version | default "")
+        "diskSize" ($nodeGroupSpec.diskSize | default 0)
+        "remoteAccess" ($nodeGroupSpec.remoteAccess | default dict)
       )
       "launchTemplate" (dict
-        "enabled" ($launchTemplateSpec.enabled | default false)
+        "enabled" $launchTemplateEnabled
         "name" $launchTemplateName
         "externalName" ($launchTemplateSpec.externalName | default "")
         "version" $launchTemplateVersion
         "imageId" ($launchTemplateSpec.imageId | default "")
-        "userData" ($launchTemplateSpec.userData | default dict)
+        "instanceType" ($launchTemplateSpec.instanceType | default "")
+        "keyName" ($launchTemplateSpec.keyName | default "")
+        "vpcSecurityGroupIds" ($launchTemplateSpec.vpcSecurityGroupIds | default list)
+        "userData" (dict
+          "mode" ($userDataSpec.mode | default "al2023-mime")
+          "installKata" ($userDataSpec.installKata | default false)
+          "rawBase64" ($userDataSpec.rawBase64 | default "")
+          "kataBase64" $kataUserDataBase64
+        )
         "kata" (dict
           "bootstrapMode" ($kataSpec.bootstrapMode | default "")
           "runtimeClasses" $runtimeClasses

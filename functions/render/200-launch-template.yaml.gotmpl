@@ -1,0 +1,107 @@
+# code: language=yaml
+#
+# Optional EC2 LaunchTemplate for managed node group runtime customization.
+#
+
+{{- $lt := $state.eksNodeGroup.launchTemplate }}
+{{- if $lt.render }}
+---
+apiVersion: ec2.aws.m.upbound.io/v1beta1
+kind: LaunchTemplate
+metadata:
+  name: {{ $lt.name }}
+  annotations:
+    {{ setResourceNameAnnotation "launch-template" }}
+    {{- if $lt.externalName }}
+    crossplane.io/external-name: {{ $lt.externalName }}
+    {{- end }}
+  labels: {{ $state.eksNodeGroup.labels | toJson }}
+spec:
+  providerConfigRef:
+    name: {{ $state.eksNodeGroup.providerConfig.name }}
+    kind: {{ $state.eksNodeGroup.providerConfig.kind }}
+  managementPolicies: {{ $state.eksNodeGroup.managementPolicies | toJson }}
+  forProvider:
+    region: {{ $state.eksNodeGroup.region }}
+    name: {{ $lt.name }}
+    tags: {{ merge (dict "Name" $lt.name) $state.eksNodeGroup.tags | toJson }}
+    tagSpecifications:
+      - resourceType: instance
+        tags: {{ merge (dict "Name" $lt.name) $state.eksNodeGroup.tags | toJson }}
+      - resourceType: volume
+        tags: {{ merge (dict "Name" $lt.name) $state.eksNodeGroup.tags | toJson }}
+    {{- if $lt.imageId }}
+    imageId: {{ $lt.imageId }}
+    {{- end }}
+    {{- if $lt.instanceType }}
+    instanceType: {{ $lt.instanceType }}
+    {{- end }}
+    {{- if $lt.keyName }}
+    keyName: {{ $lt.keyName }}
+    {{- end }}
+    {{- if $lt.vpcSecurityGroupIds }}
+    vpcSecurityGroupIds: {{ $lt.vpcSecurityGroupIds | toJson }}
+    {{- end }}
+    {{- if $lt.cpuOptions }}
+    cpuOptions:
+      {{- toYaml $lt.cpuOptions | nindent 6 }}
+    {{- end }}
+    {{- if $lt.metadataOptions }}
+    metadataOptions:
+      {{- toYaml $lt.metadataOptions | nindent 6 }}
+    {{- end }}
+    {{- if $lt.blockDeviceMappings }}
+    blockDeviceMappings:
+      {{- range $mapping := $lt.blockDeviceMappings }}
+      - {{- if $mapping.deviceName }}
+        deviceName: {{ $mapping.deviceName }}
+        {{- end }}
+        {{- $ebs := $mapping.ebs | default dict }}
+        {{- if $ebs }}
+        ebs:
+          {{- if hasKey $ebs "deleteOnTermination" }}
+          deleteOnTermination: {{ printf "%v" $ebs.deleteOnTermination | quote }}
+          {{- end }}
+          {{- if hasKey $ebs "encrypted" }}
+          encrypted: {{ printf "%v" $ebs.encrypted | quote }}
+          {{- end }}
+          {{- if $ebs.kmsKeyId }}
+          kmsKeyId: {{ $ebs.kmsKeyId }}
+          {{- end }}
+          {{- if $ebs.volumeSize }}
+          volumeSize: {{ $ebs.volumeSize }}
+          {{- end }}
+          {{- if $ebs.volumeType }}
+          volumeType: {{ $ebs.volumeType }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- if $lt.userData.rawBase64 }}
+    userData: {{ $lt.userData.rawBase64 | quote }}
+    {{- else if $lt.userData.kataBase64 }}
+    userData: {{ $lt.userData.kataBase64 | quote }}
+    {{- end }}
+{{- end }}
+
+{{- if and $lt.render ($state.observed.launchTemplate.ready | default false) ($state.observed.nodeGroup.ready | default false) }}
+---
+apiVersion: protection.crossplane.io/v1beta1
+kind: Usage
+metadata:
+  name: {{ $state.eksNodeGroup.name }}-delete-node-group-before-launch-template
+  annotations:
+    {{ setResourceNameAnnotation "usage-node-group-launch-template" }}
+spec:
+  replayDeletion: true
+  of:
+    apiVersion: ec2.aws.m.upbound.io/v1beta1
+    kind: LaunchTemplate
+    resourceRef:
+      name: {{ $lt.name }}
+  by:
+    apiVersion: eks.aws.m.upbound.io/v1beta1
+    kind: NodeGroup
+    resourceRef:
+      name: {{ $state.eksNodeGroup.nodeGroup.name }}
+{{- end }}

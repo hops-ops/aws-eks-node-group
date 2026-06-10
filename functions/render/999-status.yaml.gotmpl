@@ -22,6 +22,7 @@ status:
     arn: {{ $s.nodeRole.arn | quote }}
     ready: {{ $s.nodeRole.ready }}
   launchTemplate:
+    enabled: {{ $s.launchTemplate.enabled }}
     name: {{ $s.launchTemplate.name | quote }}
     id: {{ $s.launchTemplate.id | quote }}
     latestVersion: {{ $s.launchTemplate.latestVersion }}

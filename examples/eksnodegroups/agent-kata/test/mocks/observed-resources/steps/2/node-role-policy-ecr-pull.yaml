@@ -1,0 +1,18 @@
+apiVersion: iam.aws.m.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: agent-kata-node-ecr-pull
+  annotations:
+    crossplane.io/composition-resource-name: node-role-policy-ecr-pull
+    gotemplating.fn.crossplane.io/composition-resource-name: node-role-policy-ecr-pull
+status:
+  conditions:
+    - type: Ready
+      status: "True"
+      reason: Available
+    - type: Synced
+      status: "True"
+  atProvider:
+    id: agent-kata-node/arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
+    role: agent-kata-node
+    policyArn: arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly
