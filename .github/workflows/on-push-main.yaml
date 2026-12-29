@@ -35,7 +35,8 @@ jobs:
           { "example": "examples/eksnodegroups/agent-kata.yaml", "observed_resources": "examples/eksnodegroups/agent-kata/test/mocks/observed-resources/steps/1" },
           { "example": "examples/eksnodegroups/agent-kata.yaml", "observed_resources": "examples/eksnodegroups/agent-kata/test/mocks/observed-resources/steps/2" },
           { "example": "examples/eksnodegroups/import.yaml" },
-          { "example": "examples/eksnodegroups/import.yaml", "observed_resources": "examples/eksnodegroups/import/test/mocks/observed-resources/steps/1" }
+          { "example": "examples/eksnodegroups/import.yaml", "observed_resources": "examples/eksnodegroups/import/test/mocks/observed-resources/steps/1" },
+          { "example": "examples/eksnodegroups/import-observe.yaml" }
         ]
       api_path: apis/eksnodegroups
       error_on_missing_schemas: true

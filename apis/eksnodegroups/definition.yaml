@@ -121,14 +121,34 @@ spec:
                   properties:
                     create:
                       type: boolean
-                      description: Create a dedicated node role when true. Use arn or externalName for import/reuse.
+                      description: >-
+                        Create a dedicated node role, with its policy
+                        attachments, when true. When false, the role's
+                        policies belong to whoever owns the role: no
+                        attachment is rendered, imported or compared. Use arn
+                        or externalName for import/reuse.
                       default: true
                     arn:
                       type: string
                       description: Existing node role ARN to use instead of creating a role.
                     externalName:
                       type: string
-                      description: Existing IAM role name to import when observing/adopting a role.
+                      description: Existing IAM role name to import when observing/adopting a role. Policy attachments are made to this role.
+                    forProvider:
+                      type: object
+                      description: >-
+                        Overrides for the IAM Role's forProvider. Each key replaces
+                        the whole value the composition writes for that key
+                        (assumeRolePolicy, permissionsBoundary, tags) or adds one it
+                        does not write (path, description, ...). tags is the
+                        complete tag map ({} for none): it replaces the Name and
+                        hops.ops.com.ai tags and spec.tags on the role.
+                      x-kubernetes-preserve-unknown-fields: true
+                      properties:
+                        tags:
+                          type: object
+                          additionalProperties:
+                            type: string
                     name:
                       type: string
                       description: Optional name for the created node role.
@@ -160,7 +180,21 @@ spec:
                       description: EKS node group name.
                     externalName:
                       type: string
-                      description: Existing provider external name for import.
+                      description: Name of an existing node group to import. The node group name only, not <cluster>:<name>.
+                    forProvider:
+                      type: object
+                      description: >-
+                        Overrides for the NodeGroup's forProvider. Each key replaces
+                        the whole value the composition writes for that key or adds
+                        one it does not write. tags is the complete tag map ({} for
+                        none): it replaces the Name and hops.ops.com.ai tags and
+                        spec.tags on the node group.
+                      x-kubernetes-preserve-unknown-fields: true
+                      properties:
+                        tags:
+                          type: object
+                          additionalProperties:
+                            type: string
                     capacityType:
                       type: string
                       description: EKS managed node group capacity type.
@@ -253,7 +287,23 @@ spec:
                       default: false
                     externalName:
                       type: string
-                      description: Existing launch template ID or name for import.
+                      description: ID (lt-...) of an existing launch template to import.
+                    forProvider:
+                      type: object
+                      description: >-
+                        Overrides for the LaunchTemplate's forProvider. Each key
+                        replaces the whole value the composition writes for that key
+                        or adds one it does not write. tags is the complete tag map
+                        of the launch template ({} for none); tagSpecifications is
+                        the complete list of tags it gives instances and volumes ([]
+                        for none). Each replaces the Name and hops.ops.com.ai tags
+                        and spec.tags there.
+                      x-kubernetes-preserve-unknown-fields: true
+                      properties:
+                        tags:
+                          type: object
+                          additionalProperties:
+                            type: string
                     name:
                       type: string
                       description: Optional launch template name.

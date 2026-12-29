@@ -40,6 +40,9 @@
   {{- $nodeRoleCreate = $nodeRoleSpec.create }}
 {{- end }}
 {{- $nodeRoleName := $nodeRoleSpec.name | default (printf "%s-node" $name) }}
+{{- /* The role's name in AWS: the external name when one is given. Policy
+     attachments are made to, and identified by, this name. */}}
+{{- $nodeRoleAwsName := $nodeRoleSpec.externalName | default $nodeRoleName }}
 {{- $nodeRoleExtraPolicyArns := $nodeRoleSpec.extraPolicyArns | default list }}
 {{- $nodeRolePolicyAttachments := list }}
 {{- if $nodeRoleCreate }}
@@ -109,6 +112,8 @@
         "name" $nodeRoleName
         "arn" ($nodeRoleSpec.arn | default "")
         "externalName" ($nodeRoleSpec.externalName | default "")
+        "awsName" $nodeRoleAwsName
+        "forProvider" ($nodeRoleSpec.forProvider | default dict)
         "permissionsBoundary" ($nodeRoleSpec.permissionsBoundary | default "")
         "extraPolicyArns" $nodeRoleExtraPolicyArns
         "policyAttachments" $nodeRolePolicyAttachments
@@ -117,6 +122,7 @@
       "nodeGroup" (dict
         "name" $nodeGroupName
         "externalName" ($nodeGroupSpec.externalName | default "")
+        "forProvider" ($nodeGroupSpec.forProvider | default dict)
         "capacityType" ($nodeGroupSpec.capacityType | default "ON_DEMAND")
         "instanceTypes" ($nodeGroupSpec.instanceTypes | default list)
         "scaling" ($nodeGroupSpec.scaling | default dict)
@@ -133,6 +139,7 @@
         "enabled" $launchTemplateEnabled
         "name" $launchTemplateName
         "externalName" ($launchTemplateSpec.externalName | default "")
+        "forProvider" ($launchTemplateSpec.forProvider | default dict)
         "version" $launchTemplateVersion
         "imageId" ($launchTemplateSpec.imageId | default "")
         "instanceType" ($launchTemplateSpec.instanceType | default "")
