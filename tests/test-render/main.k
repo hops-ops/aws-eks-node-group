@@ -519,7 +519,7 @@ _items = [
                     metadata = {
                         name = "agent-kata"
                         annotations = {
-                            "crossplane.io/external-name" = "pat-local:agent-kata"
+                            "crossplane.io/external-name" = "agent-kata"
                         }
                     }
                     spec.managementPolicies = ["Observe", "LateInitialize"]
