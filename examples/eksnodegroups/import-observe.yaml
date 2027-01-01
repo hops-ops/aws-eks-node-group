@@ -1,0 +1,61 @@
+# Observe an existing managed node group and its node role without changing
+# them.
+#
+# - managementPolicies ["Observe"]: nothing is created, updated or deleted.
+# - nodeGroup.externalName is the node group name (not <cluster>:<name>),
+#   nodeRole.externalName the role's name in AWS.
+# - nodeRole.create false: the role's attached policies stay with whoever owns
+#   the role; none is rendered, imported or compared. To have this node group
+#   own them, use create true: the attachments are then found by
+#   <role name in AWS>/<policy ARN>.
+# - forProvider states what a resource looks like today wherever that is not
+#   what the composition would write. tags is the whole tag map of that one
+#   resource and replaces Name, hops.ops.com.ai/* and spec.tags.
+apiVersion: aws.hops.ops.com.ai/v1alpha1
+kind: EKSNodeGroup
+metadata:
+  name: legacy-workers
+  namespace: platform
+spec:
+  managementPolicies: ["Observe"]
+  providerConfigRef:
+    name: workloads
+    kind: ProviderConfig
+  cluster:
+    name: legacy
+    type: external
+  region: us-east-1
+  accountId: "123456789012"
+  subnetIds:
+    - subnet-0123456789abcdef0
+    - subnet-abcdef01234567890
+  nodeRole:
+    create: false
+    arn: arn:aws:iam::123456789012:role/eksctl-legacy-nodegroup-workers-NodeInstanceRole-1A2B3C4D5E6F
+    externalName: eksctl-legacy-nodegroup-workers-NodeInstanceRole-1A2B3C4D5E6F
+    name: legacy-workers-node
+    forProvider:
+      tags:
+        "alpha.eksctl.io/nodegroup-name": workers
+        "aws:cloudformation:stack-name": eksctl-legacy-nodegroup-workers
+  nodeGroup:
+    name: workers
+    externalName: workers
+    capacityType: ON_DEMAND
+    instanceTypes:
+      - m7i.large
+    amiType: AL2023_x86_64_STANDARD
+    releaseVersion: 1.33.5-20251209
+    diskSize: 80
+    scaling:
+      minSize: 2
+      desiredSize: 3
+      maxSize: 6
+    updateConfig:
+      maxUnavailable: 1
+    labels:
+      role: workers
+    forProvider:
+      tags:
+        "alpha.eksctl.io/nodegroup-name": workers
+        "alpha.eksctl.io/nodegroup-type": managed

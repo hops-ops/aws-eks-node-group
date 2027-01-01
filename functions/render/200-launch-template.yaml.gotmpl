@@ -82,6 +82,10 @@ spec:
     {{- else if $lt.userData.kataBase64 }}
     userData: {{ $lt.userData.kataBase64 | quote }}
     {{- end }}
+    {{- /* launchTemplate.forProvider: each key replaces the whole value written above. */}}
+    {{- range $key, $value := $lt.forProvider }}
+    {{ $key | toJson }}: {{ $value | toJson }}
+    {{- end }}
 {{- end }}
 
 {{- if and $lt.render ($state.observed.launchTemplate.ready | default false) ($state.observed.nodeGroup.ready | default false) }}

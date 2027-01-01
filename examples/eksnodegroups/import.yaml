@@ -24,7 +24,7 @@ spec:
     externalName: pat-local-agent-kata-node
   nodeGroup:
     name: agent-kata
-    externalName: pat-local:agent-kata
+    externalName: agent-kata
     capacityType: ON_DEMAND
     instanceTypes:
       - c8i.2xlarge

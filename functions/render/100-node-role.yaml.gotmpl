@@ -39,6 +39,10 @@ spec:
     permissionsBoundary: {{ $role.permissionsBoundary }}
     {{- end }}
     tags: {{ merge (dict "Name" $role.name) $state.eksNodeGroup.tags | toJson }}
+    {{- /* nodeRole.forProvider: each key replaces the whole value written above. */}}
+    {{- range $key, $value := $role.forProvider }}
+    {{ $key | toJson }}: {{ $value | toJson }}
+    {{- end }}
 {{- end }}
 
 {{- if $role.attachPolicies }}
@@ -50,7 +54,7 @@ metadata:
   name: {{ $attachment.name }}
   annotations:
     {{ setResourceNameAnnotation $attachment.resourceName }}
-    crossplane.io/external-name: {{ printf "%s/%s" $role.name $attachment.policyArn }}
+    crossplane.io/external-name: {{ printf "%s/%s" $role.awsName $attachment.policyArn | toJson }}
   labels: {{ merge (dict) $state.eksNodeGroup.labels $role.selectorLabels | toJson }}
 spec:
   providerConfigRef:
@@ -58,8 +62,8 @@ spec:
     kind: {{ $state.eksNodeGroup.providerConfig.kind }}
   managementPolicies: {{ $state.eksNodeGroup.managementPolicies | toJson }}
   forProvider:
-    role: {{ $role.name }}
-    policyArn: {{ $attachment.policyArn }}
+    role: {{ $role.awsName | toJson }}
+    policyArn: {{ $attachment.policyArn | toJson }}
 {{- end }}
 {{- end }}
 

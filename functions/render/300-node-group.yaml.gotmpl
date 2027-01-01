@@ -82,4 +82,8 @@ spec:
     {{- end }}
     {{- end }}
     tags: {{ merge (dict "Name" $nodeGroup.name) $state.eksNodeGroup.tags | toJson }}
+    {{- /* nodeGroup.forProvider: each key replaces the whole value written above. */}}
+    {{- range $key, $value := $nodeGroup.forProvider }}
+    {{ $key | toJson }}: {{ $value | toJson }}
+    {{- end }}
 {{- end }}

@@ -30,7 +30,8 @@ EXAMPLES := \
 	examples/eksnodegroups/agent-kata.yaml::examples/eksnodegroups/agent-kata/test/mocks/observed-resources/steps/1 \
 	examples/eksnodegroups/agent-kata.yaml::examples/eksnodegroups/agent-kata/test/mocks/observed-resources/steps/2 \
 	examples/eksnodegroups/import.yaml:: \
-	examples/eksnodegroups/import.yaml::examples/eksnodegroups/import/test/mocks/observed-resources/steps/1
+	examples/eksnodegroups/import.yaml::examples/eksnodegroups/import/test/mocks/observed-resources/steps/1 \
+	examples/eksnodegroups/import-observe.yaml::
 
 INVALID_EXAMPLES := \
 	examples/eksnodegroups/invalid/launch-template-instance-type-conflict.yaml \

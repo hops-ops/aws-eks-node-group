@@ -134,7 +134,7 @@ spec:
     externalName: pat-local-agent-kata-node
   nodeGroup:
     name: agent-kata
-    externalName: pat-local:agent-kata
+    externalName: agent-kata
     scaling:
       minSize: 1
       desiredSize: 1
@@ -144,6 +144,51 @@ spec:
     externalName: lt-0123456789abcdef0
     version: "1"
 ```
+
+`nodeGroup.externalName` is the node group name only: the provider prefixes
+the cluster name itself.
+
+#### Observe only, with zero planned change
+
+To prove an existing node group matches before managing it, import with
+`managementPolicies: ["Observe"]` and state what is in AWS today:
+
+- `nodeRole.forProvider`, `nodeGroup.forProvider`, `launchTemplate.forProvider`:
+  each key replaces the whole value the composition writes for that key, or
+  adds one it does not write. `forProvider.tags` is the complete tag map of
+  that one resource: it replaces `Name`, the `hops.ops.com.ai/*` tags and
+  `spec.tags`. Use `tags: {}` for a resource with no tags. Leave `forProvider`
+  out to keep the composition's values.
+- A launch template also tags the instances and volumes it launches:
+  `launchTemplate.forProvider.tagSpecifications` is that complete list (`[]`
+  for none).
+- Node role policies: with `nodeRole.create: false` the role's policies belong
+  to whoever owns the role (a node role is often shared by several node
+  groups), so no attachment is rendered, imported or compared. With
+  `nodeRole.create: true` and `nodeRole.externalName`, this node group owns
+  the attachments: they are made to the role's name in AWS and carry the
+  external name `<role name>/<policy ARN>`, so an import finds them. The set
+  is `AmazonEKSWorkerNodePolicy`, `AmazonEC2ContainerRegistryPullOnly`,
+  optionally `AmazonSSMManagedInstanceCore`, and `nodeRole.extraPolicyArns`.
+
+```yaml
+spec:
+  managementPolicies: ["Observe"]
+  nodeRole:
+    create: false
+    arn: arn:aws:iam::123456789012:role/legacy-workers-NodeInstanceRole
+    externalName: legacy-workers-NodeInstanceRole
+    forProvider:
+      tags:
+        "aws:cloudformation:stack-name": eksctl-legacy-nodegroup-workers
+  nodeGroup:
+    name: workers
+    externalName: workers
+    forProvider:
+      tags: {}
+```
+
+See `examples/eksnodegroups/import-observe.yaml`.
 
 ## Auto Mode Coexistence
 
